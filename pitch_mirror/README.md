@@ -120,8 +120,8 @@ python make_test_data.py      # makes 4 robot-voice test videos in data/ (needs 
 python -m uvicorn server:app --reload
 ```
 Open http://localhost:8000:
-1. Under the upload box, click a sample such as `bad_1.mp4` (or **Browse files** / **Record now**).
-2. Click **Analyze your pitch →** next to the file. The first run downloads the Whisper speech model (about 150 MB, one time only).
+1. Scroll down to **See what you get back** and click a sample talk such as **Rough take 1** to analyze it and open its results. Or use **Start recording**, or **Upload a file** and then **Analyze your pitch →**.
+2. The first run downloads the Whisper speech model (about 150 MB, one time only).
 
 Want to compare against a baseline recording of the same text? The Streamlit dashboard does that: `streamlit run app.py` → http://localhost:8501, then **Recording source → From data/ folder**, **Speech:** `bad_1.mp4`, **Baseline:** `good_1.mp4`, **✨ Analyze**.
 
