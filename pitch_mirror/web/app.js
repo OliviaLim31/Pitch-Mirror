@@ -29,6 +29,12 @@ const TOPICS = [
   "Persuade us to try your favourite hobby",
   "Announce a schedule change to the crowd",
 ];
+const FEATURED_PROMPTS = [
+  { id: "intro", title: "60-Second Elevator Pitch", prompt: "Introduce yourself in 60 seconds", tag: "Quick Warmup", time: "60s", desc: "Hook the room with your name, core superpower, and current mission." },
+  { id: "app", title: "Pitch a Product You Love", prompt: "Pitch your favourite app as if you built it", tag: "Product Pitch", time: "90s", desc: "Identify the critical friction point, the solution, and why it wins." },
+  { id: "eli5", title: "Explain Like I'm 10", prompt: "Explain your project to a 10-year-old", tag: "Clarity & Simplicity", time: "60s", desc: "Drop the technical jargon and make the concept vivid, visual and memorable." },
+  { id: "judges", title: "Convince the Judges", prompt: "Convince the judges your idea matters", tag: "High Impact", time: "120s", desc: "Deliver an energetic hook with market urgency, proof, and grand vision." },
+];
 const COLORS = { amber: "#f5b13d", rose: "#f2566b", sky: "#4f9dff", pink: "#e98ee6", violet: "#a78bfa" };
 const TYPE_COLOR = {
   pace_fast: "amber", pace_slow: "amber", filler: "rose", long_pause: "rose", visual: "sky", low_energy: "sky",
@@ -190,7 +196,7 @@ function parseHash() {
 // ───────── Back button: every page returns to the page you came from ─────────
 // `trail` mirrors this tab's in-app history. When you opened a page directly (no trail yet),
 // Back goes to the page's logical parent instead, e.g. a flaw → its results.
-const PAGE_NAME = { analyze: "Home", analyzing: "Analysis", results: "Results", flaw: "Flaw", progress: "Progress", sessions: "Your takes", evaluation: "Evaluation" };
+const PAGE_NAME = { analyze: "Analyze", analyzing: "Analysis", results: "Results", flaw: "Flaw", progress: "Progress", sessions: "Sessions", evaluation: "Evaluation" };
 const trail = [];
 let replacing = false;
 function track() {
@@ -249,7 +255,7 @@ const go = (hash, { replace = false } = {}) => {
   if (replace) { replacing = true; location.replace(hash); } else location.hash = hash;
 };
 const errorCard = (msg) => `<div class="card empty" data-anim><p class="card-title" style="justify-content:center">Something went wrong</p>
-  <p class="card-sub">${esc(msg)}</p><p><a class="btn" href="#/analyze" style="margin-top:16px">Back to Home</a></p></div>`;
+  <p class="card-sub">${esc(msg)}</p><p><a class="btn" href="#/analyze" style="margin-top:16px">Back to Analyze</a></p></div>`;
 
 async function getSession(sid, fresh = false) {
   if (!fresh && state.sessions.has(sid)) return state.sessions.get(sid);
@@ -258,53 +264,116 @@ async function getSession(sid, fresh = false) {
   return s;
 }
 
-// ═══════════════════ 1 · Home, record and upload ═══════════════════
-// 同一个页面有两种样子：
-//   home   = 一进来看到的首页（标题、一个主按钮、声波）
-//   studio = 准备录音 / 录音中 / 文件已选好，内容放在一张卡片里
+// ═══════════════════ 1 · Analyze (upload) ═══════════════════
+// ═══════════════════ 1 · Analyze (upload / studio) ═══════════════════
 async function analyzeView() {
   if (!state.autoRecord) state.retakeOf = null; // 只有从结果页按 Re-record 进来的这一趟才算"重录"
   const samples = await api("/api/samples").catch(() => []);
-  const example = samples.find((s) => s.startsWith("bad")) || samples[0]; // "See an example" 用的示例：选有问题的那段，才看得到建议
-  view.innerHTML = `<section id="dropzone"></section>`;
+  view.innerHTML = `
+  <section class="hero">
+    <div data-anim style="margin-bottom: 14px;">
+      <span class="badge"><span class="badge-dot"></span> Acoustic Speech Analytics &amp; Flaw Grounding</span>
+    </div>
+    <h1 data-anim="2">Practice your delivery.<br>See <em>which second</em> loses the room.</h1>
+    <p class="hero-sub" data-anim="3">Pick a scenario below to practice live on camera with instant acoustic feedback, or drop in a rehearsal video to inspect cadence, pauses, and vocal tone.</p>
+
+    <div class="hub-wrapper card" data-anim="4">
+      <div id="dropzone"></div>
+    </div>
+
+    <div class="feature-proof" data-anim="5">
+      <span class="feature-proof-item">${ICON.check} <strong>100% Deterministic</strong> acoustic scoring</span>
+      <span class="feature-proof-item">${ICON.check} <strong>Word-by-word</strong> forced alignment (Whisper)</span>
+      <span class="feature-proof-item">${ICON.check} <strong>Speaker-normalized</strong> pitch &amp; loudness</span>
+    </div>
+  </section>`;
 
   const dz = $("#dropzone");
-  const showAs = (mode) => {
-    document.body.classList.toggle("is-home", mode === "home"); // 首页的顶栏更简单，见 styles.css
-    dz.className = mode === "home" ? "home" : "studio card";
-  };
-  state.cleanup.push(() => document.body.classList.remove("is-home"));
   let countdown = 3; /*倒数3秒*/
   // 讲什么题目：free = Freestyle、pick = 从清单选、dice = 随机、own = 自己打
-  let topicMode = state.retakeOf ? "free" : "pick", pickTopic = TOPICS[0], diceTopic = "", ownText = "";
+  let topicMode = "free", pickTopic = TOPICS[0], diceTopic = "", ownText = "";
   const currentTopic = () => ({ pick: pickTopic, dice: diceTopic, own: ownText.trim() }[topicMode] || "");
   let previewStream = null; // 预览时打开的摄像头画面
   const stopPreview = () => { if (previewStream) { previewStream.getTracks().forEach((t) => t.stop()); previewStream = null; } };
 
-  // 首页：只有一个主按钮，选题目留到录音准备页
   const drawEmpty = () => {
-    showAs("home");
-    dz.innerHTML = `
-      <h1 data-anim>Practice your delivery.<br>See <em>which second</em> loses the room.</h1>
-      <p class="home-sub" data-anim="2">Talk for a minute. Fix one thing.</p>
-      <div class="home-actions" data-anim="3">
-        <button class="home-cta" id="record-btn" type="button">Start recording</button>
-        <button class="home-link" id="browse-btn" type="button">Upload a file ${ICON.chev}</button>
+    dz.innerHTML = `<div>
+      <!-- Section 1: Choose a Practice Prompt -->
+      <div class="section-label">
+        <h3><span class="dot" style="background:var(--violet-2)"></span> Choose a Practice Prompt</h3>
+        <span class="hint">Not sure what to say? Pick a scenario to start practicing instantly</span>
       </div>
-      ${example ? `<button class="home-link quiet" id="example-btn" type="button" data-anim="3">See an example</button>` : ""}
-      <div class="home-wave" data-anim="4"><img src="wave.webp" width="2560" height="900" alt=""></div>`;
-    $("#record-btn").onclick = () => drawRecordSetup();
+
+      <div class="prompts-grid">
+        ${FEATURED_PROMPTS.map((p) => `
+          <div class="prompt-card" data-prompt-id="${p.id}" data-prompt-text="${esc(p.prompt)}">
+            <div>
+              <div class="prompt-head">
+                <span class="prompt-tag">${p.tag}</span>
+                <span class="prompt-time">${p.time}</span>
+              </div>
+              <p class="prompt-title">${p.title}</p>
+              <p class="prompt-desc">“${esc(p.prompt)}”</p>
+            </div>
+            <div class="prompt-action">Start practice ${ICON.chev}</div>
+          </div>
+        `).join("")}
+      </div>
+
+      <div class="prompts-footer" style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:8px;">
+        <div class="prompts-actions" style="display:flex; justify-content:center; align-items:center; gap:12px;">
+          <button class="btn btn-ghost" id="quick-dice-btn" style="height:34px; font-size:13px; padding:0 16px;">🎲 Surprise me</button>
+          <button class="btn btn-ghost" id="quick-custom-btn" style="height:34px; font-size:13px; padding:0 16px;">✍️ Custom topic</button>
+        </div>
+        <p class="prompts-hint" style="margin:0; font-size:11.5px; color:var(--tx-3); text-align:center;">Camera warmup &amp; live teleprompter included</p>
+      </div>
+
+      <!-- Section 2: Upload or direct record -->
+      <div class="section-label" style="margin-top:8px;">
+        <h3><span class="dot" style="background:var(--sky)"></span> Or Analyze an Existing Rehearsal</h3>
+        <span class="hint">MP4, MOV, WebM or WAV · up to 10 min · private to your workspace</span>
+      </div>
+
+      <div class="dropzone" id="inner-dropzone">
+        <div class="dz-icon" id="icon-btn">${ICON.up}</div>
+        <p class="dz-title">Drop your speech audio or video here</p>
+        <p class="dz-sub">or click below to browse from your device</p>
+        <div class="dz-actions">
+          <button class="btn btn-primary" id="browse-btn" style="padding:0 22px;">Browse files</button>
+          <button class="btn" id="record-btn"><span class="rec-dot"></span>Record freestyle</button>
+        </div>
+        ${samples.length ? `
+          <div class="samples-row">
+            <span>or test with benchmark samples:</span>
+            ${samples.filter((s) => !s.endsWith(".txt")).map((s) => `<button class="sample-pill" data-sample="${esc(s)}">${esc(s)}</button>`).join("")}
+          </div>` : ""}
+      </div>
+    </div>`;
+
+    // 绑定精选 Prompt 点击事件
+    $$("[data-prompt-id]", dz).forEach((card) => {
+      card.onclick = () => {
+        const text = card.dataset.promptText;
+        drawRecordSetup({ mode: "pick", topic: text });
+      };
+    });
+
+    // 快速抽题
+    $("#quick-dice-btn").onclick = () => {
+      rollTopic();
+      drawRecordSetup({ mode: "dice" });
+    };
+
+    // 自定义题目
+    $("#quick-custom-btn").onclick = () => {
+      drawRecordSetup({ mode: "own" });
+    };
+
     $("#browse-btn").onclick = () => $("#file-input").click();
-    if (example) $("#example-btn").onclick = openExample;
+    $("#icon-btn").onclick = () => $("#file-input").click();
+    $("#record-btn").onclick = () => drawRecordSetup({ mode: "free" });
+    $$("[data-sample]", dz).forEach((b) => (b.onclick = () => choose(null, b.dataset.sample)));
   };
-  // 示例分析过就直接打开那次的结果；还没有就先分析一次
-  async function openExample() {
-    const list = await api("/api/sessions").catch(() => []);
-    const done = list.find((s) => s.file === example);
-    if (done) return go(`#/results/${done.id}`);
-    choose(null, example);
-    runAnalyze();
-  }
 
   // 准备间 + Google Meet 式摄像头预览：先看到自己，选好倒数秒数，再开始录
   async function drawRecordSetup(initial = {}) {
@@ -313,7 +382,6 @@ async function analyzeView() {
     if (initial.own) ownText = initial.own;
     if (topicMode === "dice" && !diceTopic) rollTopic();
 
-    showAs("studio");
     dz.innerHTML = `<div class="rec-setup">
       <div class="rec-preview">
         <video id="preview" autoplay muted playsinline></video>
@@ -431,7 +499,6 @@ async function analyzeView() {
   const drawChosen = () => {
     const name = state.file ? state.file.name : state.sample;
     const url = state.file ? state.localUrl : null;
-    showAs("studio");
     dz.innerHTML = `<div class="dz-file">
       ${url && state.file.type.startsWith("video") ? `<video class="dz-media" src="${url}" controls playsinline preload="metadata"></video>` : `<div class="dz-icon" style="margin:0">${ICON.check}</div>`}
       <div style="text-align:left">
@@ -552,7 +619,6 @@ async function analyzeView() {
     const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
     const chunks = [];
     const t0 = Date.now();
-    showAs("studio");
     dz.innerHTML = `<div class="rec-live"><video autoplay muted playsinline></video>
       ${currentTopic() ? `<p class="rec-topic">Topic · ${esc(currentTopic())}</p>` : ""}
       <div class="rec-timer"><span class="rec-dot live" style="display:inline-block;margin-right:6px"></span><span id="rec-t">0:00</span> / 10:00</div>
@@ -622,7 +688,7 @@ async function analyzingView(jobId) {
   state.cleanup.push(() => {
     if (!alive) return;
     alive = false;
-    toast(job.status === "done" ? "Analysis finished · open it from Your takes" : "Analysis keeps running · it will appear in Your takes when done");
+    toast(job.status === "done" ? "Analysis finished · open it from Sessions" : "Analysis keeps running · it will appear in Sessions when done");
   });
   // The page is on screen now: fill it in without making the router wait, so the page
   // (and its Back button) appears at once instead of only when the analysis ends.
@@ -1280,7 +1346,7 @@ function wireSessionRows(list) {
 
 async function sessionsView() {
   const list = await api("/api/sessions");
-  view.innerHTML = `<div class="page-head" data-anim><div><p class="eyebrow">Workspace · ${list.length} session${list.length === 1 ? "" : "s"}</p><h1 class="h1">Your takes</h1></div>
+  view.innerHTML = `<div class="page-head" data-anim><div><p class="eyebrow">Workspace · ${list.length} session${list.length === 1 ? "" : "s"}</p><h1 class="h1">Sessions</h1></div>
     <div class="actions"><button class="btn" id="compare-btn" disabled>Compare selected</button><a class="btn btn-primary" href="#/analyze">New analysis</a></div></div>
     <div class="card" data-anim="2">${list.length ? sessionRows(list, true) : `<div class="empty">No sessions yet. Upload a rehearsal to get started.<br><a class="btn btn-primary" href="#/analyze" style="margin-top:16px">Analyze your pitch →</a></div>`}</div>
     ${list.length ? `<p class="card-sub" data-anim="3" style="margin-top:13px">Tick two takes and press <b>Compare selected</b> to see your progress.</p>` : ""}`;
