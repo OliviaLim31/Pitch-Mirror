@@ -25,6 +25,8 @@ uvicorn server:app --reload
 
 ### 🪟 Windows (PowerShell)
 
+> Shortcut: after cloning, double-click `start.bat` in the `pitch_mirror` folder. It updates the project, installs what is missing, starts the server and opens the page.
+
 ```powershell
 # 1. 克隆并进入项目目录
 git clone https://github.com/OliviaLim31/Pitch-Mirror.git
