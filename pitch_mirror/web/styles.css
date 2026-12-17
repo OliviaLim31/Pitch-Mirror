@@ -208,7 +208,11 @@ body.is-home .nav a:hover { color: var(--tx); }
 .home h1 em { font-style: normal; background: linear-gradient(95deg, #e6dcff 0%, #a987ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .home-sub { margin: 24px 0 28px; font-size: clamp(17px, 1.6vw, 20px); color: var(--home-tx-2); }
 .home-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 28px; }
+/* 主按钮左边的红点：红点一直亮着，外面那圈光慢慢扩散，像相机的录影灯 */
+.home-cta .rec-dot { width: 11px; height: 11px; flex: none; background: #f5222d; box-shadow: 0 0 0 4px rgba(245, 34, 45, .18); animation: rec-light 2s ease-out infinite; }
+@keyframes rec-light { 0% { box-shadow: 0 0 0 0 rgba(245, 34, 45, .5); } 70%, 100% { box-shadow: 0 0 0 9px rgba(245, 34, 45, 0); } }
 .home-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 13px;
   height: 54px; padding: 0 28px; border: 0; border-radius: 999px; cursor: pointer;
   background: #f5f3fa; color: #120b26; font-size: 17px; font-weight: 600; letter-spacing: -.01em;
   transition: background .2s, transform .15s var(--ease), box-shadow .3s;
@@ -222,10 +226,10 @@ body.is-home .nav a:hover { color: var(--tx); }
 .home-hero > :not(.home-wave) { position: relative; z-index: 1; }
 /* 声波占满剩下的高度，并稍微往上伸到按钮后面，画面才不会断开。会动的部分在 app.js 的 liveWave() */
 .home-wave {
-  flex: 1; min-height: 240px; align-self: stretch; margin: -36px calc(-1 * clamp(20px, 5vw, 72px)) 0; position: relative; pointer-events: none;
+  flex: 1; min-height: 240px; align-self: stretch; margin: -44px calc(-1 * clamp(20px, 5vw, 72px)) 0; position: relative; pointer-events: none;
   background:
-    radial-gradient(40% 50% at 64% 50%, rgba(146, 100, 255, 0.36) 0%, rgba(146, 100, 255, 0.335) 15%, rgba(146, 100, 255, 0.274) 30%, rgba(146, 100, 255, 0.191) 45%, rgba(146, 100, 255, 0.112) 60%, rgba(146, 100, 255, 0.047) 75%, rgba(146, 100, 255, 0.013) 88%, rgba(146, 100, 255, 0.0) 100%),
-    radial-gradient(60% 50% at 50% 50%, rgba(98, 54, 230, 0.32) 0%, rgba(98, 54, 230, 0.298) 15%, rgba(98, 54, 230, 0.243) 30%, rgba(98, 54, 230, 0.17) 45%, rgba(98, 54, 230, 0.099) 60%, rgba(98, 54, 230, 0.042) 75%, rgba(98, 54, 230, 0.011) 88%, rgba(98, 54, 230, 0.0) 100%);
+    radial-gradient(40% var(--mid, 50%) at 64% var(--mid, 50%), rgba(146, 100, 255, 0.36) 0%, rgba(146, 100, 255, 0.335) 15%, rgba(146, 100, 255, 0.274) 30%, rgba(146, 100, 255, 0.191) 45%, rgba(146, 100, 255, 0.112) 60%, rgba(146, 100, 255, 0.047) 75%, rgba(146, 100, 255, 0.013) 88%, rgba(146, 100, 255, 0.0) 100%),
+    radial-gradient(60% var(--mid, 50%) at 50% var(--mid, 50%), rgba(98, 54, 230, 0.32) 0%, rgba(98, 54, 230, 0.298) 15%, rgba(98, 54, 230, 0.243) 30%, rgba(98, 54, 230, 0.17) 45%, rgba(98, 54, 230, 0.099) 60%, rgba(98, 54, 230, 0.042) 75%, rgba(98, 54, 230, 0.011) 88%, rgba(98, 54, 230, 0.0) 100%);
 }
 .home-wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .home-hero > .home-more {
@@ -308,6 +312,8 @@ body.is-home .nav a:hover { color: var(--tx); }
   .example, .trust { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
+  .home-actions { gap: 12px 16px; }
+  .home-cta { padding: 0 22px; gap: 11px; }
   .topics { grid-template-columns: 1fr; gap: 12px; margin-top: 36px; }
   .topic { min-height: 0; }
   .topic-wave { height: 48px; margin: 18px 0; }

@@ -273,6 +273,8 @@ const WAVE = {
   speed: 1,      // 跳动的速度，1 = 正常
   line: 0.64,    // 白光的位置，0 = 最左，1 = 最右
   lineSize: 0.5, // 白光的高度，1 = 跟整块声波一样高
+  top: 0.42,     // 声波中心的高低，越小越靠近上面的 See an example
+  maxTop: 170,   // 屏幕很高时，中心最多离上面这么远（px），声波才不会掉得太下面
 };
 function liveWave(cv) {
   const ctx = cv.getContext("2d");
@@ -290,11 +292,13 @@ function liveWave(cv) {
   };
   const violet = glowLine("150,118,255", "112,66,255"), pale = glowLine("236,226,255", "176,140,255"), white = glowLine("255,255,255", "206,184,255");
 
-  let W = 0, H = 0, bars = [], raf = 0, seen = true, last = 0, time = 0;
+  let W = 0, H = 0, mid = 0, bars = [], raf = 0, seen = true, last = 0, time = 0;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const size = () => {
     const box = cv.parentElement, dpr = Math.min(2, devicePixelRatio || 1);
     W = box.clientWidth; H = box.clientHeight;
+    mid = Math.min(H * WAVE.top, WAVE.maxTop);
+    box.style.setProperty("--mid", `${mid}px`); // 背景的光跟着声波的中心走
     cv.width = W * dpr; cv.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const n = Math.max(40, Math.round(W / WAVE.gap));
@@ -302,7 +306,7 @@ function liveWave(cv) {
   };
   const draw = (dt) => {
     time += dt * WAVE.speed;
-    const t = time, mid = H / 2, n = bars.length, lx = W * WAVE.line;
+    const t = time, n = bars.length, lx = W * WAVE.line;
     // 说话的节奏：一阵大声、一阵小声，偶尔换气
     const talk = 0.74 + 0.22 * Math.sin(t * 1.9) * Math.sin(t * 0.73 + 1) + 0.12 * Math.sin(t * 5.3);
     ctx.clearRect(0, 0, W, H);
@@ -314,13 +318,13 @@ function liveWave(cv) {
       const jump = 0.5 + 0.5 * Math.sin(t * b.rate * 2 + b.seed) * Math.sin(t * b.rate * 0.9 + b.seed * 2); // 每条线自己跳
       const target = edge * shape * talk * (0.45 + 0.85 * jump);
       b.v += (target - b.v) * Math.min(1, dt * (target > b.v ? 22 : 9));                      // 上去快、下来慢，像真的音量表
-      const h = Math.max(3, b.v * H * 0.46), near = Math.exp(-(((x - lx) / 62) ** 2));
+      const h = Math.max(3, (mid - 30) * 1.05 * Math.tanh(b.v * 1.2)), near = Math.exp(-(((x - lx) / 62) ** 2));
       ctx.globalAlpha = (0.4 + 0.6 * edge) * (1 - 0.5 * near);
       ctx.drawImage(violet, x - 10, mid - h, 20, h * 2);
       if (near > 0.03) { ctx.globalAlpha = near * 0.75; ctx.drawImage(pale, x - 10, mid - h, 20, h * 2); }
     });
     // 那一道白光
-    const lh = H * 0.5 * WAVE.lineSize * (0.94 + 0.06 * Math.sin(t * 2.4));
+    const lh = mid * 1.1 * WAVE.lineSize * (0.94 + 0.06 * Math.sin(t * 2.4));
     ctx.globalAlpha = 0.55; ctx.drawImage(white, lx - 34, mid - lh, 68, lh * 2);
     ctx.globalAlpha = 1; ctx.drawImage(white, lx - 9, mid - lh, 18, lh * 2);
     ctx.globalAlpha = 1;
@@ -382,7 +386,7 @@ async function analyzeView() {
         <h1 data-anim>Practice your delivery.<br>See <em>which second</em> loses the room.</h1>
         <p class="home-sub" data-anim="2">Talk for a minute. Fix one thing.</p>
         <div class="home-actions" data-anim="3">
-          <button class="home-cta" data-record="pick" type="button">Start recording</button>
+          <button class="home-cta" data-record="pick" type="button"><span class="rec-dot" aria-hidden="true"></span>Start recording</button>
           <button class="home-link" data-scroll="#upload" type="button">Upload a file ${ICON.chev}</button>
         </div>
         <button class="home-link quiet" data-scroll="#example" type="button" data-anim="3">See an example</button>
@@ -434,7 +438,7 @@ async function analyzeView() {
           <div><dt>Every word is timed</dt><dd>You can jump to the exact word where a problem starts.</dd></div>
           <div><dt>Compared with your own voice</dt><dd>Pitch and loudness are measured against how you normally sound.</dd></div>
         </dl>
-        <div class="band-foot"><button class="home-cta" data-record="pick" type="button">Start recording</button></div>
+        <div class="band-foot"><button class="home-cta" data-record="pick" type="button"><span class="rec-dot" aria-hidden="true"></span>Start recording</button></div>
       </section>`;
     $$("[data-record]", dz).forEach((b) => (b.onclick = () => { if (b.dataset.record === "dice") rollTopic(); drawRecordSetup({ mode: b.dataset.record }); }));
     $$("[data-topic]", dz).forEach((b) => (b.onclick = () => drawRecordSetup({ mode: "pick", topic: b.dataset.topic })));
