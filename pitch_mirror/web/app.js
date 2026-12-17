@@ -265,6 +265,87 @@ async function getSession(sid, fresh = false) {
   return s;
 }
 
+// ───────── 首页那条会跳动的声波 ─────────
+// 这是动画，不是麦克风的声音（首页还没有打开麦克风）。每条线各自上下跳，整体再跟着"说话、换气"的节奏起伏。
+// 想调整的话，改下面 WAVE 的数字就好。回传一个函数，离开首页时用来停掉动画。
+const WAVE = {
+  gap: 5.6,      // 线与线的距离（px），越小越密
+  speed: 1,      // 跳动的速度，1 = 正常
+  line: 0.64,    // 白光的位置，0 = 最左，1 = 最右
+  lineSize: 0.5, // 白光的高度，1 = 跟整块声波一样高
+};
+function liveWave(cv) {
+  const ctx = cv.getContext("2d");
+  // 先画好一条"发光的线"，之后每条线只是把它拉高或压低，这样每秒画 60 次也不会卡
+  const glowLine = (core, glow) => {
+    const c = Object.assign(document.createElement("canvas"), { width: 48, height: 256 }), x = c.getContext("2d");
+    const across = x.createLinearGradient(0, 0, 48, 0);
+    [[0, 0], [0.3, 0.05], [0.44, 0.22], [0.5, 0.4], [0.56, 0.22], [0.7, 0.05], [1, 0]].forEach(([p, a]) => across.addColorStop(p, `rgba(${glow},${a})`));
+    x.fillStyle = across; x.fillRect(0, 0, 48, 256);
+    x.fillStyle = `rgb(${core})`; x.fillRect(22, 0, 4, 256);
+    const fade = x.createLinearGradient(0, 0, 0, 256);
+    [[0, 0], [0.5, 1], [1, 0]].forEach(([p, a]) => fade.addColorStop(p, `rgba(0,0,0,${a})`));
+    x.globalCompositeOperation = "destination-in"; x.fillStyle = fade; x.fillRect(0, 0, 48, 256);
+    return c;
+  };
+  const violet = glowLine("150,118,255", "112,66,255"), pale = glowLine("236,226,255", "176,140,255"), white = glowLine("255,255,255", "206,184,255");
+
+  let W = 0, H = 0, bars = [], raf = 0, seen = true, last = 0, time = 0;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const size = () => {
+    const box = cv.parentElement, dpr = Math.min(2, devicePixelRatio || 1);
+    W = box.clientWidth; H = box.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.max(40, Math.round(W / WAVE.gap));
+    bars = Array.from({ length: n }, (_, i) => bars[i] || { v: 0.3, rate: 2.2 + Math.random() * 3.4, seed: Math.random() * 99 });
+  };
+  const draw = (dt) => {
+    time += dt * WAVE.speed;
+    const t = time, mid = H / 2, n = bars.length, lx = W * WAVE.line;
+    // 说话的节奏：一阵大声、一阵小声，偶尔换气
+    const talk = 0.74 + 0.22 * Math.sin(t * 1.9) * Math.sin(t * 0.73 + 1) + 0.12 * Math.sin(t * 5.3);
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";
+    bars.forEach((b, i) => {
+      const u = (i + 0.5) / n, x = u * W;
+      const edge = Math.pow(Math.sin(Math.PI * u), 0.7);                                      // 两端慢慢变小
+      const shape = 0.22 + 0.78 * Math.abs(Math.sin(i * 0.21 + 0.5 - t * 0.5) * Math.cos(i * 0.057 + 1.1 + t * 0.23)); // 一团一团的形状，慢慢移动
+      const jump = 0.5 + 0.5 * Math.sin(t * b.rate * 2 + b.seed) * Math.sin(t * b.rate * 0.9 + b.seed * 2); // 每条线自己跳
+      const target = edge * shape * talk * (0.45 + 0.85 * jump);
+      b.v += (target - b.v) * Math.min(1, dt * (target > b.v ? 22 : 9));                      // 上去快、下来慢，像真的音量表
+      const h = Math.max(3, b.v * H * 0.46), near = Math.exp(-(((x - lx) / 62) ** 2));
+      ctx.globalAlpha = (0.4 + 0.6 * edge) * (1 - 0.5 * near);
+      ctx.drawImage(violet, x - 10, mid - h, 20, h * 2);
+      if (near > 0.03) { ctx.globalAlpha = near * 0.75; ctx.drawImage(pale, x - 10, mid - h, 20, h * 2); }
+    });
+    // 那一道白光
+    const lh = H * 0.5 * WAVE.lineSize * (0.94 + 0.06 * Math.sin(t * 2.4));
+    ctx.globalAlpha = 0.55; ctx.drawImage(white, lx - 34, mid - lh, 68, lh * 2);
+    ctx.globalAlpha = 1; ctx.drawImage(white, lx - 9, mid - lh, 18, lh * 2);
+    ctx.globalAlpha = 1;
+  };
+  const loop = (now) => {
+    raf = 0;
+    if (!cv.isConnected) return stop(); // 已经换到录音画面
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now;
+    draw(dt);
+    if (seen && !still.matches) raf = requestAnimationFrame(loop);
+  };
+  const play = () => { if (!raf && seen && !still.matches) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+  // 系统开了"减少动态效果"：只画一张静止的声波
+  const settle = () => { for (let i = 0; i < 40; i++) draw(0.05); };
+  const onMotion = () => (still.matches ? settle() : play());
+  const ro = new ResizeObserver(() => { size(); if (still.matches) settle(); else draw(0); });
+  const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; play(); }); // 滚到下面看不见时就暂停，省电
+  function stop() { cancelAnimationFrame(raf); raf = 0; seen = false; ro.disconnect(); io.disconnect(); still.removeEventListener("change", onMotion); }
+  size(); settle();
+  ro.observe(cv.parentElement); io.observe(cv); still.addEventListener("change", onMotion);
+  play();
+  return stop;
+}
+
 // ═══════════════════ 1 · Home, record and upload ═══════════════════
 // 同一个页面有两种样子：
 //   home   = 一进来看到的首页，往下滚一段只讲一件事：开始 → 选题目 → 上传 → 看示例 → 怎么评分
@@ -305,7 +386,7 @@ async function analyzeView() {
           <button class="home-link" data-scroll="#upload" type="button">Upload a file ${ICON.chev}</button>
         </div>
         <button class="home-link quiet" data-scroll="#example" type="button" data-anim="3">See an example</button>
-        <div class="home-wave" data-anim="4"><img src="wave.webp" width="2560" height="900" alt=""></div>
+        <div class="home-wave" data-anim="4"><canvas id="home-wave" aria-hidden="true"></canvas></div>
         <button class="home-more" data-scroll="#topics" type="button">Not sure what to say? <span aria-hidden="true">↓</span></button>
       </div>
 
@@ -365,6 +446,7 @@ async function analyzeView() {
     }));
     $$("[data-sample]", dz).forEach((b) => (b.onclick = () => openSample(b.dataset.sample)));
     $("#browse-btn").onclick = () => $("#file-input").click();
+    state.cleanup.push(liveWave($("#home-wave")));
   };
   // 示例分析过就直接打开那次的结果；还没有就先分析一次
   async function openSample(name) {
