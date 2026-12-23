@@ -912,17 +912,22 @@ async function resultsView(sid) {
   const getStrengths = () => {
     const list = [];
     const d = s.scores.dimensions;
+    // 括号里显示真正的分数（跟右边评分条一样四舍五入），以前一律写死 10/10
+    const pts = (k) => `(${Math.round(d[k])}/10)`;
+    const nFill = s.global ? s.global.filler_count : 0;
     if (d["Fluency (fillers)"] >= 9.0) {
-      list.push({ title: "Flawless Fluency (10/10)", desc: "Zero filler words ('um', 'uh') detected. Speaks with confident composure." });
+      list.push({ title: `${nFill ? "Clean" : "Flawless"} Fluency ${pts("Fluency (fillers)")}`,
+        desc: nFill ? `Only ${nFill} filler word${nFill === 1 ? "" : "s"} ('um', 'uh') detected. Speaks with confident composure.`
+          : "Zero filler words ('um', 'uh') detected. Speaks with confident composure." });
     }
     if (d["Energy / projection"] >= 8.5) {
-      list.push({ title: "Strong Vocal Energy (10/10)", desc: "Maintains clear volume and projection without trailing off at sentence ends." });
+      list.push({ title: `Strong Vocal Energy ${pts("Energy / projection")}`, desc: "Maintains clear volume and projection without trailing off at sentence ends." });
     }
     if (d["Vocal variety (pitch)"] >= 8.5) {
-      list.push({ title: "Dynamic Pitch Variety (10/10)", desc: "Natural tonal inflection keeps listeners engaged and avoids sounding robotic." });
+      list.push({ title: `Dynamic Pitch Variety ${pts("Vocal variety (pitch)")}`, desc: "Natural tonal inflection keeps listeners engaged and avoids sounding robotic." });
     }
     if (d["Pausing"] >= 8.5) {
-      list.push({ title: "Clean Cadence & Pausing (10/10)", desc: "Natural breathing intervals with no awkward hesitation gaps." });
+      list.push({ title: `Clean Cadence & Pausing ${pts("Pausing")}`, desc: "Natural breathing intervals with no awkward hesitation gaps." });
     }
     if (d["Pace"] >= 8.5) {
       list.push({ title: "Optimal Speech Tempo", desc: "Pacing remains in the golden audience retention zone (130-165 WPM)." });
