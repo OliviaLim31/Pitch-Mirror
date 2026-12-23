@@ -1253,7 +1253,8 @@ async function flawView(sid, idxStr) {
   load();
 
   // practice: record the mic for this segment and compare fillers + pace
-  $("#practice-btn").onclick = async () => {
+  // 用具名函数，录完后把按钮接回这里，"Practice again" 才能再录一次（以前接回的是 stop，按了没反应）
+  const startPractice = async () => {
     const btn = $("#practice-btn"), out = $("#practice-out");
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast("Microphone permission was blocked."); return; }
@@ -1279,14 +1280,11 @@ async function flawView(sid, idxStr) {
       } catch (e) { out.textContent = e.message; }
       btn.disabled = false;
       btn.textContent = "Practice again";
-      btn.onclick = $("#practice-btn").onclick;
-      flawView.lastPractice = btn.onclick;
+      btn.onclick = startPractice;
     };
     rec.start();
   };
-  const practiceHandler = $("#practice-btn").onclick;
-  $("#practice-btn").addEventListener("click", () => {}, { once: true });
-  flawView.practiceHandler = practiceHandler;
+  $("#practice-btn").onclick = startPractice;
 }
 
 // ═══════════════════ 5 · Progress (before / after) ═══════════════════
