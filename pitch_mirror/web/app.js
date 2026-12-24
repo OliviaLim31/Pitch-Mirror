@@ -112,6 +112,7 @@ const state = {
   retakeOf: null,      // {id, name} of the session you pressed Re-record on (set only during that visit)
   previous: null,      // the session the chosen file is a retake of, so its results can be compared
   recorded: false,     // true when the chosen file was recorded here (then the button says Re-record)
+  topic: "",           // 录这段时选的题目（只有在这里录的才有），分析时一起存起来，Re-record 才能沿用
   sessions: new Map(), // cache of loaded sessions
   cleanup: [],         // functions to run when we leave a view (stop timers, cameras...)
   crumb: "",           // optional text a view shows next to the Back button, e.g. "Flaw 2 of 4"
@@ -368,7 +369,10 @@ async function analyzeView() {
   state.cleanup.push(() => document.body.classList.remove("is-home"));
   let countdown = 3; /*倒数3秒*/
   // 讲什么题目：free = Freestyle、pick = 从清单选、dice = 随机、own = 自己打
-  let topicMode = state.retakeOf ? "free" : "pick", pickTopic = TOPICS[0], diceTopic = "", ownText = "";
+  // 重录时沿用上一次的题目（清单里有的就选中它，没有就放进 My own）；上一次没有题目才用 Freestyle
+  const lastTopic = (state.retakeOf && state.retakeOf.topic) || "", listed = TOPICS.includes(lastTopic);
+  let topicMode = !state.retakeOf ? "pick" : !lastTopic ? "free" : listed ? "pick" : "own";
+  let pickTopic = listed ? lastTopic : TOPICS[0], diceTopic = "", ownText = listed ? "" : lastTopic;
   const currentTopic = () => ({ pick: pickTopic, dice: diceTopic, own: ownText.trim() }[topicMode] || "");
   let previewStream = null; // 预览时打开的摄像头画面
   const stopPreview = () => { if (previewStream) { previewStream.getTracks().forEach((t) => t.stop()); previewStream = null; } };
@@ -646,12 +650,12 @@ async function analyzeView() {
     });
     if (!ok) return; // No / Esc / 点框外：留在原地，录好的那段还在
     if (state.localUrl) URL.revokeObjectURL(state.localUrl);
-    state.file = null; state.localUrl = null; state.previous = null; state.recorded = false;
+    state.file = null; state.localUrl = null; state.previous = null; state.recorded = false; state.topic = "";
     drawRecordSetup(); // state.retakeOf 还在，所以如果这是"重录"，新录的那段照样会和上一次连起来
   }
 
-  // options: previous = the session this is a retake of; recorded = it was recorded here, not uploaded
-  function choose(file, sample, { previous = null, recorded = false } = {}) {
+  // options: previous = the session this is a retake of; recorded = it was recorded here, not uploaded; topic = its topic
+  function choose(file, sample, { previous = null, recorded = false, topic = "" } = {}) {
     // 拖进来的文件不经过选择窗口的过滤，所以在这里先检查类型，不要等上传完才被服务器拒绝
     if (file && !OK_EXT.some((ext) => file.name.toLowerCase().endsWith(ext))) {
       const ext = file.name.includes(".") ? file.name.slice(file.name.lastIndexOf(".")) : "This file";
@@ -662,6 +666,7 @@ async function analyzeView() {
     }
     if (state.localUrl) URL.revokeObjectURL(state.localUrl);
     state.file = file; state.sample = sample; state.previous = file ? previous : null; state.recorded = !!file && recorded;
+    state.topic = state.recorded ? topic : ""; // 上传的文件没有题目
     state.localUrl = file ? URL.createObjectURL(file) : null;
     (file || sample) ? drawChosen() : drawEmpty();
   }
@@ -680,7 +685,7 @@ async function analyzeView() {
     btn.innerHTML = `<span class="spinner"></span>${state.file ? "Uploading…" : "Starting…"}`;
     try {
       const body = { speaker: workspace().speaker, name: state.file ? state.file.name : state.sample,
-                     previous: state.previous ? state.previous.id : null };
+                     previous: state.previous ? state.previous.id : null, topic: state.topic || null };
       if (state.file) {
         const fd = new FormData();
         fd.append("file", state.file, state.file.name);
@@ -733,7 +738,7 @@ async function analyzeView() {
         : topicName ? `${topicName}.webm`
         : `recording_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.webm`;
       const file = new File(chunks, fname, { type: "video/webm" });
-      choose(file, null, { previous: prev, recorded: true });
+      choose(file, null, { previous: prev, recorded: true, topic: currentTopic() });
       toast(prev ? "Retake ready. Press Analyze to compare it with your last take." : "Recording ready. Press Analyze.");
     };
     rec.start(500);
@@ -843,7 +848,7 @@ async function analyzingView(jobId) {
       try { job = await api(`/api/jobs/${jobId}`); } catch (e) { alive = false; view.innerHTML = errorCard(e.message); return; }
       update(job);
       if (job.status === "done") {
-        state.file = null; state.sample = null; state.previous = null;
+        state.file = null; state.sample = null; state.previous = null; state.topic = "";
         setTimeout(() => { if (alive) { alive = false; go(`#/results/${job.session}`, { replace: true }); } }, 600);
         return;
       }
@@ -1113,7 +1118,7 @@ async function resultsView(sid) {
   };
   $("#rerecord-btn").onclick = () => {
     state.autoRecord = true;
-    state.retakeOf = { id: sid, name: s.name || s.file }; // 记住"现在是在重录哪一次"
+    state.retakeOf = { id: sid, name: s.name || s.file, topic: s.topic || "" }; // 记住"现在是在重录哪一次"，还有当时的题目
     go("#/analyze");
   };
   if (s.previous) $("#compare-prev-btn").onclick = () => go(`#/progress/${s.previous}/${sid}`); // 旧的在前（Before），新的在后（After）

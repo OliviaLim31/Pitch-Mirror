@@ -145,6 +145,7 @@ def public_session(s, full=True):
         "created": s["created"], "file": r["file"], "duration": r["global"]["duration"],
         "overall": r["scores"]["overall"], "n_flaws": len(s["display_flaws"]), "is_video": r["is_video"],
         "previous": prev if session_exists(prev) else None,  # the take this one re-recorded (gone if it was deleted)
+        "topic": s.get("topic"),  # the topic you recorded on (so Re-record can start with the same one)
     }
     if not full:
         return summary
@@ -191,9 +192,10 @@ class AnalyzeReq(BaseModel):
     speaker: str = "Olivia"
     name: str | None = None  # the name you gave the file: shown in Sessions/Results, never used as a path
     previous: str | None = None  # id of the session this take re-records (from the Re-record button)
+    topic: str | None = None  # the topic chosen on the record screen (only for takes recorded in the page)
 
 
-def _run_job(job_id, path, speaker, display_name, previous=None):
+def _run_job(job_id, path, speaker, display_name, previous=None, topic=None):
     job = JOBS[job_id]
 
     def prog(msg, frac):
@@ -204,7 +206,7 @@ def _run_job(job_id, path, speaker, display_name, previous=None):
         sid = uuid.uuid4().hex[:10]
         s = {"id": sid, "name": display_name, "speaker": speaker, "created": time.time(),
              "path": str(path), "result": res, "display_flaws": group_flaws(res["flaws"]), "fixed": [],
-             "previous": previous}
+             "previous": previous, "topic": topic}
         save_session(s)
         job.update(status="done", progress=1.0, session=sid, stage="Done")
     except Exception as e:  # pragma: no cover
@@ -224,12 +226,13 @@ def analyze(req: AnalyzeReq):
     # display name: your own name if you gave one (control characters removed, max 80), else the file on disk
     display = re.sub(r"[\x00-\x1f]", "", req.name or "").strip()[:80] or path.name
     previous = req.previous if session_exists(req.previous) else None  # ignore ids that don't exist
+    topic = re.sub(r"[\x00-\x1f]", "", req.topic or "").strip()[:120] or None
     job_id = uuid.uuid4().hex[:10]
     JOBS[job_id] = {"status": "running", "progress": 0.0, "stage": "Queued", "file": path.name, "name": display,
                     "started": time.time(), "is_video": media.is_video(path),
                     "gemini": gemini_mode(), "speaker": req.speaker,
                     "max_frames": MAX_FRAMES}  # frames sent to Gemini: 1 per second, at most this many
-    threading.Thread(target=_run_job, args=(job_id, path, req.speaker, display, previous), daemon=True).start()
+    threading.Thread(target=_run_job, args=(job_id, path, req.speaker, display, previous, topic), daemon=True).start()
     return {"job": job_id}
 
 
