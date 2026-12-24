@@ -620,6 +620,12 @@ dialog.confirm { width: min(420px, 92vw); } /* yes/no questions get a smaller bo
   main { padding: var(--s4); }
   .list-row { grid-template-columns: 1fr 70px 70px; }
   .list-row > :nth-child(n+4) { display: none; }
+  /* 分析页底部的 LIVE TIMELINE：150 条线的间距加起来太宽，手机上整页会左右滑。
+     标题单独一行、线距改 1px、只画一半的线，这样手机上也放得下 */
+  .live-tl { flex-wrap: wrap; row-gap: var(--s2); }
+  .live-tl .label { flex-basis: 100%; }
+  .mini-wave { min-width: 0; gap: 1px; }
+  .mini-wave i:nth-of-type(2n) { display: none; }
 }
 
 /* very narrow phones: keep the health dot + avatar, hide the workspace name so the top bar stays on one line */
