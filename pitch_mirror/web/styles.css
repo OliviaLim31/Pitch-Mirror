@@ -430,6 +430,10 @@ body.is-home .nav a:hover { color: var(--tx); }
 .rec-preview { position: relative; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line-2); background: #000; }
 .rec-preview video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); } /* 左右镜像，像自拍 / Google Meet */
 .rec-hint { position: absolute; left: 10px; bottom: 10px; font-size: 11px; color: var(--tx); background: rgba(0, 0, 0, .5); padding: 3px 8px; border-radius: 6px; }
+/* 摄像头被挡住时，盖在黑色预览框中间的说明 */
+.rec-blocked { position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; padding: 20px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--tx-2); }
+.rec-blocked b { color: var(--tx); font-size: 15px; font-weight: 600; }
+.rec-blocked[hidden] { display: none; }
 .rec-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 600; color: #fff; background: rgba(11, 10, 16, .5); }
 .rec-count[hidden] { display: none; }
 

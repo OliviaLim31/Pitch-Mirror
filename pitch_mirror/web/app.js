@@ -478,6 +478,7 @@ async function analyzeView() {
         <video id="preview" autoplay muted playsinline></video>
         <div class="rec-topic-cap" id="topic-cap" hidden></div>
         <span class="rec-hint" id="rec-hint">Starting camera…</span>
+        <div class="rec-blocked" id="rec-blocked" role="alert" hidden></div>
         <div class="rec-count" id="rec-count" hidden></div>
       </div>
       <div class="rec-controls">
@@ -518,6 +519,7 @@ async function analyzeView() {
     drawTopicArea();
     $("#cd-back").onclick = () => { stopPreview(); drawEmpty(); };
     $("#cd-start").onclick = () => {
+      if (!previewStream) return openCamera(); // 摄像头被挡住时这个按钮是 Try again
       if (topicMode === "own" && !currentTopic()) { // 选了 My own 却没打字：提醒一下，不要直接开录
         toast("Type your topic, or choose Freestyle");
         $("#topic-input").focus();
@@ -525,17 +527,42 @@ async function analyzeView() {
       }
       runCountdown();
     };
-    // 打开摄像头，把实时画面放进预览框
-    try { previewStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: true }); }
-    catch { toast("Camera / microphone is blocked. Allow it in the address bar, then try again."); drawEmpty(); return; }
+    openCamera();
+  }
+
+  // 打开摄像头，把实时画面放进预览框
+  // 被挡住（或找不到摄像头）时留在这个画面，在预览框里说明怎么办，按钮变成 Try again
+  // （以前会直接跳回首页，提示只闪 2 秒，选好的题目也没了）
+  async function openCamera() {
+    const btn = $("#cd-start", dz), blocked = $("#rec-blocked", dz);
+    if (!btn) return;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span>Starting camera…`;
+    blocked.hidden = true;
+    $("#rec-hint").hidden = false;
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: true }); }
+    catch (e) {
+      if (!btn.isConnected) return; // 用户在授权弹窗期间离开了页面
+      const missing = e && (e.name === "NotFoundError" || e.name === "OverconstrainedError");
+      blocked.innerHTML = missing
+        ? `<b>No camera or microphone found</b><span>Plug one in, then press Try again.</span>`
+        : `<b>Camera or microphone is blocked</b><span>Allow both in your browser's address bar, then press Try again.</span>`;
+      blocked.hidden = false;
+      $("#rec-hint").hidden = true;
+      btn.disabled = false;
+      btn.textContent = "Try again";
+      return;
+    }
     const v = $("#preview", dz);
-    if (!v) { stopPreview(); return; } // 用户在授权弹窗期间离开了页面
+    if (!btn.isConnected || !v) { stream.getTracks().forEach((t) => t.stop()); return; } // 用户在授权弹窗期间离开了页面
+    previewStream = stream;
     v.srcObject = previewStream;
     state.cleanup.push(stopPreview);
     // 摄像头真的开好了，才让 Record now 可以按（以前太早按会没反应）
     $("#rec-hint").textContent = "Camera preview · not recording yet";
-    $("#cd-start").disabled = false;
-    $("#cd-start").textContent = "Record now";
+    btn.disabled = false;
+    btn.textContent = "Record now";
   }
 
   // 题目那一小块：依照模式显示 说明 / 下拉清单 / 随机卡片 / 输入框
