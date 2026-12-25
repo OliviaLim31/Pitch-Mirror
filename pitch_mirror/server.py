@@ -152,7 +152,8 @@ def public_session(s, full=True):
     return {**summary,
             "scores": r["scores"], "global": r["global"], "flaws": s["display_flaws"], "fixed": s.get("fixed", []),
             "headline": headline(r["scores"], ai), "attention": attention_curve(r),
-            "words": [{"w": w["w"], "s": w["start"], "e": w["end"], "f": bool(w.get("filler"))} for w in r["words"]],
+            "words": [{"w": w["w"], "s": w["start"], "e": w["end"], "f": bool(w.get("filler")), "p": w.get("p")}  # p = Whisper confidence 0..1
+                      for w in r["words"]],
             "windows": [{"t": (w["start"] + w["end"]) / 2, "wpm": w["wpm"], "db": w["energy_db"]} for w in r["windows"]],
             "ai": ai, "ai_error": (r.get("ai") or {}).get("error"), "media_url": f"/api/media/{s['id']}",
             "transcript": r["transcript"], "version": r.get("version")}

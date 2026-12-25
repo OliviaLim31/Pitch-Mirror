@@ -1016,7 +1016,8 @@ async function resultsView(sid) {
               ${s.words.map((w, i) => {
                 const inFlaw = flaws.some(f => (w.s >= f.start - 0.2 && w.s <= f.end + 0.2));
                 const cls = ['t-word', w.f ? 'filler' : '', inFlaw ? 'in-flaw' : ''].filter(Boolean).join(' ');
-                return `<span class="${cls}" data-s="${w.s}" data-e="${w.e}" data-idx="${i}" title="${fmt(w.s)} · confidence: ${Math.round((w.p || 0.8) * 100)}%">${esc(w.w)}</span>`;
+                // 鼠标移到字上：显示 Whisper 真正的把握度（以前服务器没传这个值，每个字都显示 80%）
+                return `<span class="${cls}" data-s="${w.s}" data-e="${w.e}" data-idx="${i}" title="${fmt(w.s)}${typeof w.p === "number" ? ` · confidence: ${Math.round(w.p * 100)}%` : ""}">${esc(w.w)}</span>`;
               }).join(' ')}
             </div>
           ` : `
