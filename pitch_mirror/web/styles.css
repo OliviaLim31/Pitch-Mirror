@@ -550,6 +550,7 @@ body.is-home .nav a:hover { color: var(--tx); }
 .big-head em { font-style: normal; color: var(--violet-2); }
 .ba { text-align: center; padding: var(--s4); }
 .ba .eyebrow { margin-bottom: var(--s3); }
+.ba .ring { margin: 0 auto; } /* 分数圈是固定宽度的 div，text-align 推不动它：用 margin 让它跟上面的 BEFORE / AFTER 和下面的日期一起置中 */
 .ba .date { font-size: 11.5px; color: var(--tx-3); margin-top: 8px; }
 .verified { display: flex; align-items: center; gap: var(--s3); border-color: rgba(74, 222, 128, .25); background: linear-gradient(180deg, rgba(20, 40, 30, .5), rgba(15, 25, 20, .5)); }
 .check { width: 34px; height: 34px; border-radius: 9px; background: rgba(74, 222, 128, .14); color: var(--green); display: grid; place-items: center; flex: none; }
