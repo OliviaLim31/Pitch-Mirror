@@ -62,12 +62,17 @@ def group_flaws(flaws):
     def flush():
         if not burst:
             return
-        words = [b["why"].split("'")[1] if "'" in b["why"] else "um" for b in burst]
-        top = max(set(words), key=words.count).strip()
-        sev = "high" if len(burst) >= 4 else "medium" if len(burst) >= 2 else "low"
-        out.append({"type": "filler", "label": f"Filler \u201c{top}\u201d \u00d7{len(burst)}" if len(burst) > 1 else f"Filler \u201c{top}\u201d",
-                    "start": burst[0]["start"], "end": burst[-1]["end"], "severity": sev, "count": len(burst),
-                    "why": f"{len(burst)} filler word(s) in {burst[-1]['end'] - burst[0]['start']:.0f} seconds. " + burst[0]["why"],
+        # the filler word without punctuation or capitals ("Um," -> "um"), so the card doesn't show "um,"
+        words = [re.sub(r"[^a-z]", "", b["why"].split("'")[1].lower()) or "um" if "'" in b["why"] else "um" for b in burst]
+        top = max(words, key=words.count)  # most common one; on a tie the first one said
+        n = len(burst)
+        sev = "high" if n >= 4 else "medium" if n >= 2 else "low"
+        secs = max(1, round(burst[-1]["end"] - burst[0]["start"]))
+        # one filler: keep its own note; several: count + time span (was "1 filler word(s) in 0 seconds")
+        why = re.sub(r"Filler '[^']*'", f"Filler '{top}'", burst[0]["why"], count=1) if n == 1 else f"{n} filler words in {secs} second{'' if secs == 1 else 's'}. Fillers lower perceived confidence."
+        out.append({"type": "filler", "label": f"Filler \u201c{top}\u201d \u00d7{n}" if n > 1 else f"Filler \u201c{top}\u201d",
+                    "start": burst[0]["start"], "end": burst[-1]["end"], "severity": sev, "count": n,
+                    "why": why,
                     "suggestion": burst[0]["suggestion"], "source": "acoustic"})
         burst.clear()
 
