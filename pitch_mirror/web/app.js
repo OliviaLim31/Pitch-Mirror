@@ -608,6 +608,8 @@ async function analyzeView() {
     let n = countdown;
     el.hidden = false; el.textContent = n;
     const tick = setInterval(() => {
+      // 倒数时按了 Back（预览已关、画面已换）：停止倒数，不要再开始录（以前会突然跳到一个黑屏的录音画面）
+      if (!el.isConnected || previewStream !== stream) { clearInterval(tick); return; }
       n--;
       if (n > 0) el.textContent = n;
       else { clearInterval(tick); startRecording(stream); }
