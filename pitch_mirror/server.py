@@ -5,6 +5,7 @@ Run from the pitch_mirror/ folder:
 Then open http://localhost:8000
 """
 import json
+import math
 import re
 import threading
 import time
@@ -364,6 +365,11 @@ async def practice(sid: str, idx: int, file: UploadFile = File(...)):
             "after": {"fillers": res["global"]["filler_count"], "wpm": round(res["global"]["wpm"])}}
 
 
+def half_up(x):
+    """Round .5 up, like Math.round in the page (Python's round(77.5) and round(76.5) go to the even number)."""
+    return math.floor(x + 0.5)
+
+
 @app.get("/api/compare")
 def compare(a: str, b: str):
     A, B = load_session(a), load_session(b)
@@ -379,7 +385,7 @@ def compare(a: str, b: str):
         {"name": "Pace (wpm)", "a": round(ra["global"]["wpm"]), "b": round(rb["global"]["wpm"]), "better": "closer150"},
         {"name": "Vocal variety", "a": ra["scores"]["dimensions"]["Vocal variety (pitch)"], "b": rb["scores"]["dimensions"]["Vocal variety (pitch)"], "better": "higher"},
         {"name": "Eye contact (AI)", "a": ai_score(ra, "visual"), "b": ai_score(rb, "visual"), "better": "higher"},
-        {"name": "Overall", "a": round(ra["scores"]["overall"]), "b": round(rb["scores"]["overall"]), "better": "higher"},
+        {"name": "Overall", "a": half_up(ra["scores"]["overall"]), "b": half_up(rb["scores"]["overall"]), "better": "higher"},
     ]
     rows = [r for r in rows if r["a"] is not None and r["b"] is not None]
     # Reproducibility evidence = eval.py's cache-cleared reruns of the whole pipeline (re-scoring one cached
@@ -392,7 +398,7 @@ def compare(a: str, b: str):
     if fa > 0 and fb < fa:
         head = {"text": "You cut fillers by", "value": f"{round((fa - fb) / fa * 100)}%"}
     else:
-        d = round(rb["scores"]["overall"] - ra["scores"]["overall"])
+        d = half_up(rb["scores"]["overall"]) - half_up(ra["scores"]["overall"])  # same rounded scores as the rings, so 75 -> 78 says +3
         head = {"text": "Your overall score moved", "value": f"{d:+d} pts"}
     return {"a": public_session(A, full=False), "b": public_session(B, full=False), "rows": rows, "headline": head,
             "repro": repro,
