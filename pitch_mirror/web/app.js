@@ -1346,6 +1346,8 @@ async function progressView(a, b) {
     const v = Number.isInteger(d) ? Math.abs(d) : Math.abs(d).toFixed(1);
     return `<span class="delta ${good ? "" : "bad"}">${d < 0 ? "▼" : "▲"} ${v}</span>`;
   };
+  // 只有真的跑过 eval.py 而且分数稳定，才用绿色打勾；NOT RUN 是灰色、UNSTABLE 是橘色（以前三种都是绿色打勾，看起来像已经验证过）
+  const repro = !c.repro.available ? "notrun" : c.repro.sigma <= 0.5 ? "" : "unstable";
   view.innerHTML = `
   <div class="grid-2 grid-progress">
     <div class="stack">
@@ -1356,7 +1358,7 @@ async function progressView(a, b) {
         <article class="card ba"><p class="eyebrow">Before</p>${ring(c.a.overall, { size: 112, muted: true })}<p class="date">${date(c.a.created)} · ${fmt(c.a.duration)}</p></article>
         <article class="card ba glow"><p class="eyebrow" style="color:var(--violet-3)">After</p>${ring(c.b.overall, { size: 112 })}<p class="date">${date(c.b.created)} · ${fmt(c.b.duration)}</p></article>
       </div>
-      <article class="card verified" data-anim="3"><div class="check">${ICON.check}</div>
+      <article class="card verified ${repro}" data-anim="3"><div class="check">${repro === "notrun" ? "?" : repro ? "!" : ICON.check}</div>
         <div><p class="card-title">Reproducible score</p><p class="card-sub mono" style="font-size:11px">${c.repro.available
           ? `eval.py · ${c.repro.files} files × ${c.repro.runs} cache-cleared re-runs · max σ = ${c.repro.sigma} pts · rubric v${esc(c.repro.version)}`
           : "Not measured yet · run py -3.12 eval.py --plan --repeats 3 --no-ai"}</p></div>

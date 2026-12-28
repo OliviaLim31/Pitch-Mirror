@@ -555,7 +555,14 @@ body.is-home .nav a:hover { color: var(--tx); }
 .ba .date { font-size: 11.5px; color: var(--tx-3); margin-top: 8px; }
 .verified { display: flex; align-items: center; gap: var(--s3); border-color: rgba(74, 222, 128, .25); background: linear-gradient(180deg, rgba(20, 40, 30, .5), rgba(15, 25, 20, .5)); }
 .check { width: 34px; height: 34px; border-radius: 9px; background: rgba(74, 222, 128, .14); color: var(--green); display: grid; place-items: center; flex: none; }
-.verified .ok { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: .08em; }
+.verified .ok { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: .08em; white-space: nowrap; }
+/* 还没跑 eval.py：灰色，不打勾；分数不稳定：橘色 */
+.verified.notrun, .verified.unstable { background: linear-gradient(180deg, var(--card-2), var(--card)); border-color: var(--line-2); }
+.verified.notrun .check { background: rgba(255, 255, 255, .05); color: var(--tx-2); font-weight: 600; }
+.verified.notrun .ok { color: var(--tx-2); }
+.verified.unstable { border-color: rgba(245, 177, 61, .3); }
+.verified.unstable .check { background: rgba(245, 177, 61, .14); color: var(--amber); font-weight: 600; }
+.verified.unstable .ok { color: var(--amber); }
 .mtable { width: 100%; border-collapse: collapse; margin-top: var(--s3); }
 .mtable td { padding: 14px 4px; border-top: 1px solid var(--line); font-size: 13px; }
 .mtable td.num { font-size: 16px; font-variant-numeric: tabular-nums; }
