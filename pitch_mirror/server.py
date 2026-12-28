@@ -328,13 +328,18 @@ def respeak(sid: str, idx: int, req: RespeakReq):
     if req.regenerate:
         problem += f" Make it sound {req.tone}; try a different phrasing than before."
     rw = gemini.rewrite(text, problem)
-    engine = tts.speak(rw["rewrite"], new)
+    try:
+        engine = tts.speak(rw["rewrite"], new)
+    except Exception:  # no internet / TTS service down: still send your own clip and the rewrite text, just no voice
+        engine = None
     meta = {"original_text": text, "rewrite": rw["rewrite"], "why": rw.get("why", ""), "engine": engine,
-            "original_url": f"/api/respeak/{orig.name}", "rewrite_url": f"/api/respeak/{new.name}?v={int(time.time())}",
+            "original_url": f"/api/respeak/{orig.name}",
+            "rewrite_url": f"/api/respeak/{new.name}?v={int(time.time())}" if engine else None,
             "original_fillers": sum(1 for w in text.split() if is_filler(w)),
             "rewrite_fillers": sum(1 for w in rw["rewrite"].split() if is_filler(w)),
             "span": [a, b], "tone": req.tone, "gemini": gemini_mode()}
-    meta_p.write_text(json.dumps(meta))
+    if engine:  # only remember it once the voice exists, so opening the flaw again tries the voice again
+        meta_p.write_text(json.dumps(meta))
     return meta
 
 

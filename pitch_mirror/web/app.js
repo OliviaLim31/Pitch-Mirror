@@ -1274,14 +1274,18 @@ async function flawView(sid, idxStr) {
       $("#r-meta").dataset.f = r.rewrite_fillers;
       $("#o-meta").textContent = `${r.original_fillers} fillers`;
       $("#r-meta").textContent = `${r.rewrite_fillers} fillers`;
-      $("#voice-chip").textContent = `Voice: ${r.engine === "edge-tts" ? "neutral TTS" : r.engine}`;
-      const [ow, rw] = await Promise.all([peaks(r.original_url, 56), peaks(r.rewrite_url, 56)]);
+      $("#voice-chip").textContent = `Voice: ${!r.engine ? "unavailable" : r.engine === "edge-tts" ? "neutral TTS" : r.engine}`;
+      // 朗读做不出来（没网、TTS 连不上）时 rewrite_url 是 null：你自己的原声和改写文字照样显示
+      // （以前整个请求失败，左边一直是灰色载入条，原声也按不了）
+      const [ow, rw] = await Promise.all([peaks(r.original_url, 56), r.rewrite_url ? peaks(r.rewrite_url, 56) : null]);
       $("#o-wave").innerHTML = barsHTML(ow.bars);
-      $("#r-wave").innerHTML = barsHTML(rw.bars);
+      $("#r-wave").innerHTML = rw ? barsHTML(rw.bars) : "";
       players.forEach((a) => a.pause());
       players.length = 0;
       wire("#o-play", "#o-wave", r.original_url);
-      wire("#r-play", "#r-wave", r.rewrite_url);
+      $("#r-play").disabled = !r.rewrite_url;
+      if (r.rewrite_url) wire("#r-play", "#r-wave", r.rewrite_url);
+      else $("#r-text").insertAdjacentHTML("afterend", `<p class="card-sub" id="notts">Couldn't create the voice for this rewrite. Text-to-speech needs an internet connection. Press Regenerate to try again.</p>`);
       if (r.gemini === "off") $("#r-text").insertAdjacentHTML("afterend", `<p class="card-sub" id="nokey">No Gemini key: this rewrite only removes fillers. Add GEMINI_API_KEY in .env for real rewrites.</p>`);
     } catch (e) {
       $("#r-text").textContent = `Could not create the re-speak: ${e.message}`;
@@ -1289,7 +1293,7 @@ async function flawView(sid, idxStr) {
       $("#regen-btn").innerHTML = `${ICON.refresh} Regenerate`;
     }
   };
-  $("#regen-btn").onclick = () => { $("#nokey")?.remove(); load(true); };
+  $("#regen-btn").onclick = () => { $("#nokey")?.remove(); $("#notts")?.remove(); load(true); };
   load();
 
   // practice: record the mic for this segment and compare fillers + pace

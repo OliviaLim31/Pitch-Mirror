@@ -533,6 +533,7 @@ body.is-home .nav a:hover { color: var(--tx); }
 }
 .audio-btn:hover { background: rgba(255, 255, 255, .08); }
 .audio-btn.violet { border: 0; background: linear-gradient(180deg, #9d6bff, #7c4dff); box-shadow: 0 6px 20px -4px var(--violet-glow); }
+.audio-btn:disabled { opacity: .35; box-shadow: none; cursor: default; } /* 改写没有声音时（没网），播放键变淡、按不了 */
 .seg-wave { display: flex; align-items: center; gap: 2px; height: 28px; flex: 1; max-width: 250px; }
 .seg-wave i { flex: 1; border-radius: 1px; background: #e2606f; opacity: .9; transition: opacity .2s; }
 .seg-wave.violet i { background: #a78bfa; }
