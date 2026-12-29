@@ -1319,7 +1319,9 @@ async function flawView(sid, idxStr) {
         const fd = new FormData();
         fd.append("file", new Blob(chunks, { type: "audio/webm" }), "take.webm");
         const r = await api(`/api/sessions/${sid}/flaws/${idx}/practice`, { method: "POST", body: fd });
-        out.innerHTML = `fillers ${r.before.fillers} → <b style="color:var(--green)">${r.after.fillers}</b><br>pace ${r.before.wpm} → ${r.after.wpm} wpm<br><span style="color:var(--tx-3)">“${esc(r.transcript.slice(0, 120))}”</span>`;
+        // 只有真的比原来少才用绿色；一样多用白色，变多用红色（以前不管结果如何都是绿色，看起来像进步了）
+        const fillCol = r.after.fillers < r.before.fillers ? "var(--green)" : r.after.fillers > r.before.fillers ? "var(--rose)" : "var(--tx)";
+        out.innerHTML = `fillers ${r.before.fillers} → <b style="color:${fillCol}">${r.after.fillers}</b><br>pace ${r.before.wpm} → ${r.after.wpm} wpm<br><span style="color:var(--tx-3)">“${esc(r.transcript.slice(0, 120))}”</span>`;
         if (r.after.fillers < r.before.fillers) toast("Fewer fillers than before. Great progress!");
       } catch (e) { out.textContent = e.message; }
       btn.disabled = false;
