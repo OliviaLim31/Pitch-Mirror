@@ -1211,7 +1211,7 @@ async function flawView(sid, idxStr) {
   </div>
   <div class="grid-3 grid-flaw">
     <article class="card why" data-anim="3"><p class="card-title">Why this matters</p>
-      <p>${esc(f.why)} ${drop < -3 ? `Estimated attention dropped <b>${drop}%</b> here.` : ""}</p></article>
+      <p>${esc(f.why)} ${drop < -3 ? `Estimated attention dropped <b>${-drop}%</b> here.` : ""}</p></article>
     <article class="card why" data-anim="4"><p class="card-title">Practice tip</p><p>${esc(f.suggestion)}</p></article>
     <article class="card stack" data-anim="5" style="align-content:center">
       <button class="btn btn-primary btn-block btn-lg" id="practice-btn">Practice this segment</button>
