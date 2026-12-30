@@ -123,6 +123,7 @@ main:focus-visible { outline: none; } /* main is focused after each page change 
 /* golden-ratio grids */
 .grid-golden { display: grid; grid-template-columns: 1.618fr 1fr; gap: var(--s3); }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
+.grid-3.grid-stats { grid-template-columns: repeat(4, 1fr); } /* 评估页上面那四个数字（以前写在 app.js 的 style 里，手机版的规则盖不过它） */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
 .grid-flaw { grid-template-columns: 1.618fr 1fr 1fr; margin-top: var(--s3); }   /* Why · Tip · actions on the flaw page */
 .grid-progress { grid-template-columns: 1fr 1.15fr; gap: var(--s4); }          /* before/after · metric table */
@@ -625,6 +626,7 @@ dialog.confirm { width: min(420px, 92vw); } /* yes/no questions get a smaller bo
 @media (max-width: 960px) {
   .grid-golden, .grid-3, .grid-2, .grid-flaw, .grid-progress { grid-template-columns: 1fr; }
   .page-head { flex-wrap: wrap; }
+  .grid-3.grid-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* 评估页四个数字：手机上排成两行两列，第四张才不会超出屏幕 */
   .page-head .actions { flex-wrap: wrap; } /* 结果页有三个按钮（Export、Re-record、Compare with previous take）时，放不下就换行，不要超出屏幕 */
   .rec-setup { grid-template-columns: 1fr; place-items: center; }  /* 手机上改回上下排列 */
   .dz-file { flex-direction: column; align-items: stretch; }        /* 手机上回放影片在上、文件资讯在下 */

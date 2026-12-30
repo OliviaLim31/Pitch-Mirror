@@ -1506,7 +1506,7 @@ async function evaluationView() {
   const s = e.summary;
   const stat = (label, val, sub) => `<article class="card"><p class="eyebrow">${label}</p><p style="font-size:28px;font-weight:600;margin:4px 0;letter-spacing:-.02em">${val}</p><p class="card-sub">${sub}</p></article>`;
   view.innerHTML = `<div class="page-head" data-anim><div><p class="eyebrow">Proof it works</p><h1 class="h1">Evaluation</h1></div></div>
-    <div class="grid-3" style="grid-template-columns:repeat(4,1fr)" data-anim="2">
+    <div class="grid-3 grid-stats" data-anim="2">
       ${stat("Mean gap", `${(+s.mean_gap).toFixed(1)} pts`, "good − bad average score")}
       ${stat("AUROC", (+s.auroc).toFixed(2), "how often good beats bad (1.0 = always)")}
       ${stat("Rerun σ", `${(+s.rerun_std_max).toFixed(2)} pts`, "0 = perfectly reproducible")}
