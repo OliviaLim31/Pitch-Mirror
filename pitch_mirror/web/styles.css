@@ -625,6 +625,7 @@ dialog.confirm { width: min(420px, 92vw); } /* yes/no questions get a smaller bo
 @media (max-width: 960px) {
   .grid-golden, .grid-3, .grid-2, .grid-flaw, .grid-progress { grid-template-columns: 1fr; }
   .page-head { flex-wrap: wrap; }
+  .page-head .actions { flex-wrap: wrap; } /* 结果页有三个按钮（Export、Re-record、Compare with previous take）时，放不下就换行，不要超出屏幕 */
   .rec-setup { grid-template-columns: 1fr; place-items: center; }  /* 手机上改回上下排列 */
   .dz-file { flex-direction: column; align-items: stretch; }        /* 手机上回放影片在上、文件资讯在下 */
   .dz-file video { width: 100%; }
