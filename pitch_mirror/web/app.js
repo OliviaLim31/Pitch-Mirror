@@ -517,7 +517,8 @@ async function analyzeView() {
       if (topicMode === "own") $("#topic-input").focus();
     }));
     drawTopicArea();
-    $("#cd-back").onclick = () => { stopPreview(); drawEmpty(); };
+    // 按 Back 回首页 = 不重录了：忘掉"正在重录哪一次"，之后录的新片段才不会被叫成 "(retake)"、跟旧的那次连在一起
+    $("#cd-back").onclick = () => { stopPreview(); state.retakeOf = null; drawEmpty(); };
     $("#cd-start").onclick = () => {
       if (!previewStream) return openCamera(); // 摄像头被挡住时这个按钮是 Try again
       if (topicMode === "own" && !currentTopic()) { // 选了 My own 却没打字：提醒一下，不要直接开录
