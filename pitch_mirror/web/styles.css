@@ -634,8 +634,9 @@ dialog.confirm { width: min(420px, 92vw); } /* yes/no questions get a smaller bo
   .topbar-inner { padding: 0 var(--s4); gap: var(--s4); }
   .brand, .workspace { white-space: nowrap; } /* 手机上不要让 "Pitch Mirror" 折成两行 */
   main { padding: var(--s4); }
-  .list-row { grid-template-columns: 1fr 70px 70px; }
-  .list-row > :nth-child(n+4) { display: none; }
+  /* Your takes：手机上也要留着最右边的删除键（以前整栏被藏起来，手机上没办法删除）；栏位改窄一点才放得下 */
+  .list-row { grid-template-columns: minmax(0, 1fr) 48px 40px 36px; gap: var(--s2); padding-inline: 4px; }
+  .list-row > :first-child { min-width: 0; overflow-wrap: anywhere; } /* 很长、没有空格的文件名也会换行，不会压到 Length */
   /* 分析页底部的 LIVE TIMELINE：150 条线的间距加起来太宽，手机上整页会左右滑。
      标题单独一行、线距改 1px、只画一半的线，这样手机上也放得下 */
   .live-tl { flex-wrap: wrap; row-gap: var(--s2); }
