@@ -474,7 +474,9 @@ body.is-home .nav a:hover { color: var(--tx); }
 .frame img { width: 100%; height: 100%; object-fit: cover; opacity: .85; }
 .frame::after { content: ""; position: absolute; left: 50%; top: 22%; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; border: 1px dashed rgba(196, 181, 253, .55); }
 .frame.on { border-color: var(--sky); box-shadow: 0 0 0 1px rgba(79, 157, 255, .4), 0 0 20px rgba(79, 157, 255, .25); }
-.quote { padding: var(--s4); font-size: 13px; line-height: 1.8; color: var(--tx-2); }
+.quote { width: 100%; box-sizing: border-box; padding: var(--s4); font-size: 13px; line-height: 1.8; color: var(--tx-2); }
+/* 分析页某一栏被跳过时，框里那行说明 */
+.lane-note { margin: 0; padding: 0 var(--s4); text-align: center; font-size: 12.5px; line-height: 1.7; color: var(--tx-2); }
 .quote mark { background: rgba(196, 160, 255, .2); color: #f1e8ff; border-radius: 3px; padding: 0 3px; }
 .quote .dim { color: var(--tx-3); }
 .live-tl { display: flex; align-items: center; gap: var(--s4); margin-top: var(--s3); padding: var(--s3) var(--s4); }

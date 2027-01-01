@@ -829,12 +829,16 @@ async function analyzingView(jobId) {
     $("#mini").insertAdjacentHTML("afterbegin", barsHTML(full.bars));
 
     // visual lane: 4 real frames grabbed from the video
+    // 纯音频文件没有画面：框里直接写明，不再放 4 个空的人像框（以前看起来像是坏掉、一直在等）
     const vb = $("#visual-body");
-    vb.innerHTML = `<div class="frames">${[0, 1, 2, 3].map((i) => `<div class="frame" id="fr${i}"></div>`).join("")}</div>`;
+    vb.innerHTML = !job.is_video ? `<p class="lane-note">No video in this file<br>Visual score skipped</p>`
+      : `<div class="frames">${[0, 1, 2, 3].map((i) => `<div class="frame" id="fr${i}"></div>`).join("")}</div>`;
     if (job.is_video) grabFrames(url, 4).then((imgs) => imgs.forEach((src, i) => { const f = $(`#fr${i}`); if (f && src) f.innerHTML = `<img alt="" src="${src}">`; }));
 
     // content lane: placeholder lines while we wait (the notes themselves come from Gemini)
-    $("#content-body").innerHTML = `<div class="quote" id="quote"><div class="skeleton" style="width:90%"></div><div class="skeleton" style="width:75%"></div><div class="skeleton" style="width:55%"></div></div>`;
+    // 没有 Gemini key 时这一栏不会做：写明原因，不要留一个空框（以前是空的，看起来像坏了）
+    $("#content-body").innerHTML = job.gemini === "off" ? `<p class="lane-note">Content notes skipped<br>Add a Gemini key to turn them on</p>`
+      : `<div class="quote" id="quote"><div class="skeleton" style="width:90%"></div><div class="skeleton" style="width:75%"></div><div class="skeleton" style="width:55%"></div></div>`;
 
     let frameTick = 0;
     const update = (j) => {
