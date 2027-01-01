@@ -980,6 +980,9 @@ async function resultsView(sid) {
     return list;
   };
   const strengths = getStrengths();
+  // 在 flaw 页按过 Mark as fixed 的，在这里的卡片上也标出来（以前只有 flaw 页的按钮会变，回到结果页完全看不出来）
+  const isFixed = (f) => (s.fixed || []).includes(f.idx);
+  const nFixed = flaws.filter(isFixed).length;
 
   view.innerHTML = `
   <div class="page-head" data-anim>
@@ -1076,16 +1079,17 @@ async function resultsView(sid) {
         <p class="card-title" style="margin-bottom:10px;">
           <span class="dot" style="background:var(--amber)"></span>
           Areas to Improve &amp; Fixes
-          <span class="card-sub" style="margin:0;font-weight:400">${flaws.length} action item${flaws.length === 1 ? "" : "s"}</span>
+          <span class="card-sub" style="margin:0;font-weight:400">${flaws.length} action item${flaws.length === 1 ? "" : "s"}${nFixed ? ` · ${nFixed} marked fixed` : ""}</span>
         </p>
         ${flaws.length ? `
           <ul class="fix-list">
             ${flaws.map(f => `
-              <li class="fix-card" data-idx="${f.idx}">
+              <li class="fix-card ${isFixed(f) ? "is-fixed" : ""}" data-idx="${f.idx}">
                 <div class="fix-head">
                   <span class="fix-tag" style="color:${flawColor(f)}">
                     <span class="dot" style="background:${flawColor(f)}"></span>
                     ${fmt(f.start)} · ${esc(f.label)}
+                    ${isFixed(f) ? `<span class="fixed-tag">✓ Fixed</span>` : ""}
                   </span>
                   <button class="fix-jump" data-jump-t="${f.start}" type="button">
                     ${ICON.play} Jump to ${fmt(f.start)}

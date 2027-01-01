@@ -389,6 +389,11 @@ body.is-home .nav a:hover { color: var(--tx); }
 .fix-card:hover { border-color: rgba(139, 92, 246, .35); background: rgba(255, 255, 255, .035); }
 .fix-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .fix-tag { font-size: 11px; font-family: var(--mono); font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+/* 已标记修好的问题：绿色小标签，卡片稍微淡一点 */
+.fixed-tag { margin-left: 4px; padding: 1px 6px; white-space: nowrap; border-radius: 999px; font-size: 10.5px; color: var(--green); background: rgba(74, 222, 128, .1); border: 1px solid rgba(74, 222, 128, .25); }
+.fix-card.is-fixed .fix-why, .fix-card.is-fixed .fix-how { opacity: .6; }
+.fix-card.is-fixed .fix-head { flex-wrap: wrap; gap: 4px 8px; } /* 手机上放不下时，Jump to 换到下一行 */
+.fix-card.is-fixed .fix-jump { margin-left: auto; white-space: nowrap; }
 .fix-jump {
   background: none; border: 0; color: var(--violet-2); cursor: pointer; font-size: 11px;
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 4px;
