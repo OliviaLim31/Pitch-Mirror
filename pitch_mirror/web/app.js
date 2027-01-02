@@ -1112,12 +1112,23 @@ async function resultsView(sid) {
     $("#fill").style.width = `${(m.currentTime / d) * 100}%`;
     $("#time").textContent = `${fmt(m.currentTime)} / ${fmt(d)}`;
     const ph = $("#attn-ph"); if (ph) ph.setAttribute("x1", (m.currentTime / d) * 1000), ph.setAttribute("x2", (m.currentTime / d) * 1000);
-    const ct = m.currentTime;
-    $$(".t-word", $("#transcript-body")).forEach(el => {
-      const ws = +el.dataset.s, we = +el.dataset.e;
-      el.classList.toggle("active", ct >= ws && ct <= (we + 0.12));
+    const ct = m.currentTime, body = $("#transcript-body");
+    let now = null;
+    $$(".t-word", body).forEach(el => {
+      const ws = +el.dataset.s, we = +el.dataset.e, on = ct >= ws && ct <= (we + 0.12);
+      el.classList.toggle("active", on);
+      if (on && !now) now = el;
     });
+    // 逐字稿框只看得到几行：正在讲的字跑到框外时，只滚动这个框把它带回来（以前会一直往下亮，但看不到）
+    if (now && now !== lastWord) {
+      lastWord = now;
+      const B = body.getBoundingClientRect(), A = now.getBoundingClientRect();
+      if (A.top < B.top || A.bottom > B.bottom) {
+        body.scrollTo({ top: body.scrollTop + A.top - B.top - B.height / 3, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+    }
   };
+  let lastWord = null;
   let raf;
   const loop = () => { setTime(); raf = requestAnimationFrame(loop); };
   m.onplay = () => { $("#play").innerHTML = ICON.pause; loop(); };
