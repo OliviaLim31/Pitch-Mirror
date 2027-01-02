@@ -1454,7 +1454,7 @@ function sessionRows(list, selectable) {
   return `<div class="list-row head"><span>Session</span><span>Length</span><span>Score</span><span></span></div>
   ${list.map((s) => `<div class="list-row" data-sid="${s.id}">
     <span style="display:flex;align-items:center;gap:12px">${selectable ? `<input type="checkbox" data-pick="${s.id}" aria-label="Select ${esc(s.name || s.file)}">` : ""}
-      <span><b style="font-weight:500">${esc(s.name || s.file)}</b><br><span class="card-sub" style="margin:0">${new Date(s.created * 1000).toLocaleString()} · ${s.n_flaws} flaws</span></span></span>
+      <span><b style="font-weight:500">${esc(s.name || s.file)}</b><br><span class="card-sub" style="margin:0">${new Date(s.created * 1000).toLocaleString()} · ${s.n_flaws} flaw${s.n_flaws === 1 ? "" : "s"}</span></span></span>
     <span class="mono">${fmt(s.duration)}</span>
     <span class="mono" style="color:var(--violet-2)">${Math.round(s.overall)}</span>
     <span style="text-align:right"><button class="btn btn-ghost btn-icon" data-del="${s.id}" aria-label="Delete session">${ICON.trash}</button></span></div>`).join("")}`;
